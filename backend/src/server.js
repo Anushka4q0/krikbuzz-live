@@ -5,8 +5,21 @@ import { createApp } from './app.js';
 import { wsHub } from './lib/wsHub.js';
 import { ensureSeedData, startDemoMatchLoop, stopDemoMatchLoop } from './lib/bootstrap.js';
 
+async function connectDatabaseWithRetry(maxAttempts = 4, delayMs = 1500) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      await prisma.$connect();
+      return;
+    } catch (err) {
+      if (attempt === maxAttempts) throw err;
+      console.warn(`[DB] Connect attempt ${attempt}/${maxAttempts} failed (${err.code || err.message}); retrying in ${delayMs}ms...`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
 async function main() {
-  await prisma.$connect();
+  await connectDatabaseWithRetry();
   await ensureSeedData();
 
   const app = createApp();

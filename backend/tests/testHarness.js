@@ -36,8 +36,10 @@ export async function startTestEnvironment({ port = 0, pgPort = 54345 } = {}) {
       }
     }
     process.env.DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${pgPort}/krikbuzz_test?schema=public`;
+    process.env.DATABASE_URL_UNPOOLED = process.env.DATABASE_URL;
   } else {
     process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+    process.env.DATABASE_URL_UNPOOLED = process.env.TEST_DATABASE_URL_UNPOOLED || process.env.TEST_DATABASE_URL;
   }
 
   const prismaCli = path.resolve(backendRoot, 'node_modules/prisma/build/index.js');

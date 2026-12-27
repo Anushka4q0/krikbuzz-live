@@ -31,7 +31,7 @@ async function main() {
   const dbUrl = `postgresql://postgres:postgres@127.0.0.1:${pg.options.port}/krikbuzz_live?schema=public`;
   console.log(`[EmbeddedPG] Running at ${dbUrl}`);
 
-  const env = { ...process.env, DATABASE_URL: dbUrl };
+  const env = { ...process.env, DATABASE_URL: dbUrl, DATABASE_URL_UNPOOLED: dbUrl };
 
   const prismaCli = path.resolve(backendRoot, 'node_modules/prisma/build/index.js');
   const runPrismaMigrate = () =>

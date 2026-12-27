@@ -60,7 +60,8 @@ Copy `.env.example` to `backend/.env` (and optionally `frontend/.env` for custom
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/krikbuzz_live?schema=public` |
+| `DATABASE_URL` | PostgreSQL connection string (Neon pooled `-pooler` URL in cloud) | `postgresql://postgres:postgres@localhost:5432/krikbuzz_live?schema=public` |
+| `DATABASE_URL_UNPOOLED` | Direct/unpooled PostgreSQL URL for Prisma migrations (`directUrl`) | Same as `DATABASE_URL` locally |
 | `PORT` | Backend HTTP/WS port | `4000` |
 | `JWT_SECRET` | Secret used to sign JWT tokens | dev secret (override in prod!) |
 | `JWT_EXPIRES_IN` | JWT lifetime | `7d` |
@@ -93,7 +94,10 @@ npm run dev:pg
 ```
 This initializes a local PostgreSQL instance on port `54329`, runs `prisma migrate deploy`, seeds the `demo` match and demo users, and starts the backend on `http://localhost:4000`.
 
-**Option B — Using your own PostgreSQL instance:**
+**Option B — Using Neon PostgreSQL or your own PostgreSQL instance:**
+1. Set `DATABASE_URL` (pooled `-pooler` connection string on Neon) and `DATABASE_URL_UNPOOLED` (direct connection string without `-pooler` for Prisma migrations) in `backend/.env` or root `.env.local`.
+   - Use a development branch (e.g. `neon checkout dev --create`) during development so `production` stays isolated.
+2. Run migrations, seed, and start the backend:
 ```bash
 cd backend
 npx prisma migrate deploy
@@ -121,7 +125,7 @@ npm test
 ```
 Runs Vitest across:
 - `tests/cricket.unit.test.js` (5 unit tests: overs formatting, run rate, buckets, legal/illegal balls, grounded AI fallbacks)
-- `tests/api.integration.test.js` (6 integration tests against PostgreSQL: health, bcrypt/JWT signup/login/logout, admin RBAC, predictions locking & scoring, leaderboard, HTTP 422 moderation, 5/10s rate limit, grounded Ask the Match)
+- `tests/api.integration.test.js` (7 integration tests against PostgreSQL: health, bcrypt/JWT signup/login/logout, admin RBAC, predictions locking & scoring, leaderboard, HTTP 422 moderation, 5/10s rate limit, grounded Ask the Match, match summary, admin match creation, and external feed notice)
 - `tests/ws.contract.test.js` (2 WebSocket contract tests: replay-before-live without duplicates, and 50 concurrent clients receiving a live ball within 1 second)
 
 ```bash
@@ -159,12 +163,26 @@ npm run build
 - [x] Responsive, accessible React + Tailwind frontend
 - [x] Deployment configs (`render.yaml`, `frontend/vercel.json`)
 
-## Deployment Instructions (Render + Vercel + Hosted PostgreSQL)
-1. **Backend + PostgreSQL (Render)**:
-   - Connect the repository to Render using `render.yaml` (creates a Node web service with `rootDir: backend` and a managed PostgreSQL instance).
-   - Set `CORS_ORIGIN` to your deployed Vercel URL (e.g. `https://krikbuzz-live.vercel.app`) and optionally set `GEMINI_API_KEY`.
-2. **Frontend (Vercel)**:
-   - Import the repository in Vercel with Root Directory set to `frontend`.
+## Deployment Instructions (Neon + Render + Vercel)
+1. **Database (Neon PostgreSQL)**:
+   - Use your **Neon `production` branch** (non-expiring) for hosted deployment.
+   - Copy both the **pooled** connection string (`DATABASE_URL`, with `-pooler`) and **direct** connection string (`DATABASE_URL_UNPOOLED`, without `-pooler`) from the Neon Console.
+   - Apply migrations and seed once against production:
+     ```bash
+     cd backend
+     npx prisma migrate deploy
+     npm run seed
+     ```
+2. **Backend (Render)**:
+   - Connect the GitHub repository to Render using `render.yaml` (deploys a Node Web Service with `rootDir: backend`, `npx prisma generate && npx prisma migrate deploy`, and `/api/health` check).
+   - Set external environment variables in Render:
+     - `DATABASE_URL` (Neon `production` pooled URL)
+     - `DATABASE_URL_UNPOOLED` (Neon `production` direct URL)
+     - `CORS_ORIGIN` (your deployed Vercel URL, e.g. `https://krikbuzz-live.vercel.app`)
+     - `GEMINI_API_KEY` (optional; leave empty to use deterministic fallback)
+     - `CRICKET_API_KEY` (optional; for real-world CricketData.org live scores)
+3. **Frontend (Vercel)**:
+   - Import the GitHub repository in Vercel with **Root Directory** set to `frontend`.
    - Set `VITE_API_URL=https://<your-render-service>.onrender.com` and `VITE_WS_URL=wss://<your-render-service>.onrender.com`.
    - `frontend/vercel.json` handles SPA routing.
 

@@ -263,7 +263,11 @@ export default function App() {
                   ) : (
                     <WifiOff className="h-3 w-3" />
                   )}
-                  {wsStatus === 'live' ? 'WS Live' : 'Reconnecting'}
+                  {wsStatus === 'live'
+                    ? 'WS Live'
+                    : wsStatus === 'connecting'
+                      ? 'Connecting'
+                      : 'Reconnecting'}
                 </span>
               </div>
               <p className="hidden text-[11px] text-slate-400 sm:block">

@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { config } from './config.js';
+import { isOriginAllowed } from './lib/cors.js';
 import authRoutes from './routes/auth.js';
 import matchesRoutes from './routes/matches.js';
 
@@ -10,10 +11,12 @@ export function createApp() {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || config.corsOrigins.includes('*') || config.corsOrigins.includes(origin)) {
+        if (isOriginAllowed(origin, config.corsOrigins)) {
           return callback(null, true);
         }
-        return callback(new Error(`Origin ${origin} not allowed by CORS`));
+        const err = new Error(`Origin ${origin} not allowed by CORS`);
+        err.statusCode = 403;
+        return callback(err);
       },
       credentials: true
     })

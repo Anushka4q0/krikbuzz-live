@@ -13,6 +13,7 @@ import {
   buildGroundedMatchFacts,
   generateMatchSummaryDeterministic
 } from '../src/lib/aiAdapter.js';
+import { isOriginAllowed } from '../src/lib/cors.js';
 
 describe('Cricket Scoring Engine', () => {
   it('formats overs accurately from legal ball counts', () => {
@@ -170,5 +171,15 @@ describe('Cricket Scoring Engine', () => {
     expect(matchSummary.headline).toContain('6/0');
     expect(matchSummary.highlights).toHaveLength(3);
     expect(matchSummary.highlights.join(' ')).toContain('V. Kohli');
+  });
+
+  it('normalizes trailing slashes and matches wildcard origins in CORS checks', () => {
+    const allowed = ['https://krikbuzz-live-nine-liart.vercel.app/', 'http://localhost:5173'];
+    expect(isOriginAllowed('https://krikbuzz-live-nine-liart.vercel.app', allowed)).toBe(true);
+    expect(isOriginAllowed('https://krikbuzz-live-nine-liart.vercel.app/', allowed)).toBe(true);
+    expect(isOriginAllowed('http://localhost:5173', allowed)).toBe(true);
+    expect(isOriginAllowed('https://evil.example.com', allowed)).toBe(false);
+    expect(isOriginAllowed('https://preview-123.vercel.app', ['https://*.vercel.app'])).toBe(true);
+    expect(isOriginAllowed(undefined, allowed)).toBe(true);
   });
 });

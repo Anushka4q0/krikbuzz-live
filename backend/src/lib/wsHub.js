@@ -1,6 +1,7 @@
 import { WebSocketServer } from 'ws';
 import { prisma } from '../db.js';
 import { config } from '../config.js';
+import { isOriginAllowed } from './cors.js';
 
 /**
  * WebSocket Hub implementing:
@@ -33,9 +34,8 @@ export class MatchWebSocketHub {
         }
 
         const origin = request.headers.origin;
-        if (origin && config.corsOrigins.length > 0 && !config.corsOrigins.includes('*')) {
-          const allowed = config.corsOrigins.some((o) => o === origin);
-          if (!allowed && config.nodeEnv === 'production') {
+        if (origin && !isOriginAllowed(origin, config.corsOrigins)) {
+          if (config.nodeEnv === 'production') {
             socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
             socket.destroy();
             return;
